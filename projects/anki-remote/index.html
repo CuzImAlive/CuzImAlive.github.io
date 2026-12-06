@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Anki Remote — Hakkyun Kim</title>
-  <meta name="description" content="A handheld Bluetooth flashcard remote: ESP32 prototype to a custom XIAO nRF52840 carrier PCB designed in KiCad." />
+  <meta name="description" content="A five-button Bluetooth remote for reviewing Anki flashcards, from breadboard prototype to custom PCB." />
   <link rel="stylesheet" href="/css/style.css" />
   <script src="/js/theme.js"></script>
   <style>
@@ -175,13 +175,10 @@
     <a href="/projects/" class="back-link">← Engineering Projects</a>
 
     <header class="project-header fade-in">
-      <div class="eyebrow">Hardware · Embedded · Nov – Dec 2026</div>
+      <div class="eyebrow">Hardware · Nov – Dec 2026</div>
       <h1>Anki Remote</h1>
-      <p class="lede">
-        A handheld Bluetooth keyboard for reviewing flashcards — five buttons that send Space
-        and Anki's four rating keys, so reviews don't need a laptop keyboard.
-      </p>
-      <span class="badge badge-progress">Rev A1 · Bare boards in fabrication</span>
+      <p class="lede">A five-button Bluetooth remote for reviewing Anki flashcards.</p>
+      <span class="badge badge-progress">Rev A1 · Boards in fabrication</span>
     </header>
 
     <div class="facts fade-in">
@@ -191,53 +188,52 @@
       </div>
       <div class="fact">
         <div class="fact-key">Board</div>
-        <div class="fact-val">94 × 36 mm · 2-layer · 1.2 mm</div>
+        <div class="fact-val">94 × 36 mm, 2 layers</div>
       </div>
       <div class="fact">
         <div class="fact-key">Power</div>
-        <div class="fact-val">350 mAh LiPo · USB-C charging</div>
+        <div class="fact-val">350 mAh LiPo, USB-C charging</div>
       </div>
       <div class="fact">
         <div class="fact-key">Tools</div>
-        <div class="fact-val">KiCad · Arduino IDE</div>
+        <div class="fact-val">KiCad, Arduino IDE</div>
       </div>
     </div>
 
     <figure class="fade-in">
       <div class="board-figure">
-        <img src="/img/projects/anki-remote/pcb-rev-a1.png" alt="Top view of the Rev A1 carrier board in KiCad, showing five tactile switch footprints, the XIAO module footprint and the battery connector" />
+        <img src="/img/projects/anki-remote/pcb-rev-a1.png" alt="Top view of the Rev A1 carrier board in KiCad" />
       </div>
-      <figcaption>Rev A1 carrier board, top view (KiCad). USB-C exits the right short edge; the battery slide switch faces the top long edge.</figcaption>
+      <figcaption>Rev A1 board in KiCad.</figcaption>
     </figure>
 
-    <!-- Overview -->
     <section class="block">
       <div class="section-header">
-        <h2>Overview</h2>
+        <h2>Why I Built It</h2>
         <div class="section-line"></div>
       </div>
       <p>
-        I review a lot of Anki cards, and I wanted a small remote I could hold instead of
-        reaching for a keyboard. The device pairs with a computer as a standard Bluetooth
-        keyboard, so it works without any drivers or add-ons.
+        I review a lot of Anki cards, and I wanted something more tactile than tapping the
+        space bar and number keys on my laptop. Something I could hold in one hand with real buttons.
       </p>
       <p>
-        The idea started on an ESP32 breadboard, which proved the button inputs, debouncing
-        and Bluetooth keyboard behavior. The second iteration moves to a Seeed XIAO nRF52840
-        Sense, which adds onboard LiPo charging over USB-C, mounted on a custom two-layer
-        carrier board I designed and routed in KiCad.
+        Anki remotes already exist, and a cheap Bluetooth clicker would do most of the job.
+        That wasn't really the point for me. I wanted a small project I could take all the way
+        from an idea to a finished product: breadboard prototype, PCB design, fabrication,
+        and eventually an enclosure. This felt like the right size to learn that whole process
+        on something I'd actually use every day.
       </p>
     </section>
 
-    <!-- How it works -->
     <section class="block">
       <div class="section-header">
         <h2>How It Works</h2>
         <div class="section-line"></div>
       </div>
       <p>
-        Each button pulls its input pin to ground. The firmware uses the internal pull-ups,
-        a 20 ms debounce, and sends exactly one BLE key tap per press — even if the button is held.
+        The remote pairs as a normal Bluetooth keyboard, so Anki doesn't need an add-on.
+        Each button connects a pin to ground. In the firmware, every pin uses the internal
+        pull-up and a 20 ms debounce, and one press sends one key no matter how long you hold it.
       </p>
 
       <div class="keys">
@@ -248,7 +244,7 @@
         <div class="key"><div class="key-cap">4</div><div class="key-pin">D4</div><div class="key-action">Easy</div></div>
       </div>
 
-<pre><span class="c">// One key tap per press: act only on a debounced HIGH → LOW edge</span>
+<pre><span class="c">// send one key per press, only after the reading has been stable for 20 ms</span>
 if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;= debounceMs) {
   button.stableState = reading;
   if (button.stableState == LOW &amp;&amp; Bluefruit.connected()) {
@@ -258,33 +254,33 @@ if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;=
 }</pre>
 
       <p style="margin-top: 1.5rem;">
-        <strong style="color: var(--text-primary); font-weight: 600;">Power path.</strong>
-        The battery plugs into a surface-mount JST-PH socket (J1). Battery positive passes
-        through a side-actuated slide switch (SW6) to the XIAO's <code>VBAT</code> pad, so the
-        switch cuts power completely; it must be on for the XIAO to charge the cell over USB-C.
-        Two plated access holes on the carrier reach the module's rear battery pads.
+        For power, the battery plugs into a JST connector on the board. The positive lead runs
+        through a slide switch to the XIAO's battery pad, so the switch cuts power completely.
+        It also has to be on for the XIAO to charge the battery over USB-C.
       </p>
     </section>
 
-    <!-- Prototype -->
     <section class="block">
       <div class="section-header">
-        <h2>Breadboard Prototype</h2>
+        <h2>First Prototype</h2>
         <div class="section-line"></div>
       </div>
+      <p style="margin-bottom: 1.25rem;">
+        The first version was an ESP32 on a breadboard, just to make sure the idea worked
+        before spending money on a board.
+      </p>
       <div class="media-grid">
         <figure>
-          <img src="/img/projects/anki-remote/breadboard-prototype.jpg" alt="ESP32 breadboard prototype of the Anki Remote with five tactile buttons" loading="lazy" />
-          <figcaption>ESP32 breadboard build, Nov 28.</figcaption>
+          <img src="/img/projects/anki-remote/breadboard-prototype.jpg" alt="ESP32 breadboard prototype with five tactile buttons" loading="lazy" />
+          <figcaption>ESP32 breadboard build.</figcaption>
         </figure>
         <figure>
           <video src="/img/projects/anki-remote/prototype-demo.mp4" poster="/img/projects/anki-remote/prototype-demo-poster.jpg" controls muted playsinline preload="metadata"></video>
-          <figcaption>Demo clip, Nov 27.</figcaption>
+          <figcaption>Testing it in Anki.</figcaption>
         </figure>
       </div>
     </section>
 
-    <!-- Build log -->
     <section class="block">
       <div class="section-header">
         <h2>Build Log</h2>
@@ -292,41 +288,33 @@ if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;=
       </div>
       <div class="timeline">
         <div class="tl-item">
-          <div class="tl-date">Nov 27 – 28, 2026</div>
-          <h3>ESP32 breadboard prototype</h3>
-          <p>Verified five active-low inputs, debounce and BLE keyboard behavior.</p>
+          <div class="tl-date">Nov 27 – 28</div>
+          <h3>Breadboard prototype</h3>
+          <p>Got the five buttons, debouncing, and Bluetooth keyboard working on an ESP32.</p>
         </div>
         <div class="tl-item">
-          <div class="tl-date">Dec 5, 2026</div>
-          <h3>Parts in, firmware brought up</h3>
-          <p>
-            Confirmed the module as the Sense variant from its USB bootloader ID. The XIAO paired
-            over Bluetooth and the D1 button sent Space; the five-key firmware compiled and uploaded.
-          </p>
+          <div class="tl-date">Dec 5</div>
+          <h3>Switched to the XIAO</h3>
+          <p>Parts came in from DigiKey. Paired the XIAO with my Mac, got the Space button working, then uploaded the full five-button firmware.</p>
         </div>
         <div class="tl-item">
-          <div class="tl-date">Dec 5, 2026</div>
+          <div class="tl-date">Dec 5</div>
           <h3>Bench checks</h3>
-          <p>Checked continuity on the tactile and slide switches, and measured about 3.82 V at the LiPo breakout with its switched output working.</p>
+          <p>Checked the switches with a multimeter and measured about 3.8 V on the battery.</p>
         </div>
         <div class="tl-item">
-          <div class="tl-date">Dec 5 – 6, 2026</div>
-          <h3>Carrier board designed in KiCad</h3>
-          <p>Drew the five-input schematic with battery and switch wiring, assigned footprints, routed both copper layers, and moved USB-C to the right short edge.</p>
+          <div class="tl-date">Dec 5 – 6</div>
+          <h3>Designed the board in KiCad</h3>
+          <p>Drew the schematic, picked footprints, routed both layers, and moved the USB-C port to the short edge so it can be reached from outside a case.</p>
         </div>
         <div class="tl-item current">
-          <div class="tl-date">Dec 6, 2026</div>
-          <h3>Rev A1 released for fabrication</h3>
-          <p>
-            A pre-fabrication review caught reversed JST battery polarity in Rev A. Corrected in A1,
-            which passed ERC and DRC with zero violations, zero unrouted nets and no
-            schematic-to-board mismatches. Exported Gerbers, drill files and a full-scale fit sheet.
-          </p>
+          <div class="tl-date">Dec 6</div>
+          <h3>Rev A1 sent to fab</h3>
+          <p>Going over the board one last time before ordering, I caught that the battery connector polarity was backwards. Fixed it in Rev A1, got clean ERC and DRC checks, and exported the files for JLCPCB.</p>
         </div>
       </div>
     </section>
 
-    <!-- Parts -->
     <section class="block">
       <div class="section-header">
         <h2>Parts</h2>
@@ -335,62 +323,51 @@ if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;=
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Ref</th><th>Part</th><th>Role</th></tr>
+            <tr><th>Ref</th><th>Part</th><th>What it does</th></tr>
           </thead>
           <tbody>
-            <tr><td class="mono">U1</td><td class="strong">Seeed XIAO nRF52840 Sense</td><td>BLE keyboard controller and onboard USB-C LiPo charger</td></tr>
-            <tr><td class="mono">SW1–5</td><td class="strong">Panasonic EVQ-Q2P02W</td><td>Normally open tactile switches, one per key</td></tr>
-            <tr><td class="mono">SW6</td><td class="strong">C&amp;K JS102011SAQN</td><td>Side-actuated slide switch on battery positive</td></tr>
-            <tr><td class="mono">J1</td><td class="strong">JST S2B-PH-SM4-TB</td><td>Surface-mount 2-pin battery socket</td></tr>
-            <tr><td class="mono">Battery</td><td class="strong">Adafruit 4237</td><td>Protected 3.7 V, 350 mAh LiPo (32.5 × 25 × 5 mm)</td></tr>
+            <tr><td class="mono">U1</td><td class="strong">Seeed XIAO nRF52840 Sense</td><td>Bluetooth and battery charging</td></tr>
+            <tr><td class="mono">SW1–5</td><td class="strong">Panasonic EVQ-Q2P02W</td><td>The five buttons</td></tr>
+            <tr><td class="mono">SW6</td><td class="strong">C&amp;K JS102011SAQN</td><td>Power switch</td></tr>
+            <tr><td class="mono">J1</td><td class="strong">JST S2B-PH-SM4-TB</td><td>Battery connector</td></tr>
+            <tr><td class="mono">Battery</td><td class="strong">Adafruit 4237</td><td>3.7 V, 350 mAh LiPo</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- Status -->
     <section class="block">
       <div class="section-header">
-        <h2>Verification Status</h2>
+        <h2>Where It Stands</h2>
         <div class="section-line"></div>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Check</th><th>Status</th><th>Evidence</th></tr>
+            <tr><th>Check</th><th>Status</th><th>Notes</th></tr>
           </thead>
           <tbody>
-            <tr><td class="strong">XIAO Space key</td><td><span class="badge badge-done">Verified</span></td><td>Paired with a Mac; D1 sent a single Space.</td></tr>
-            <tr><td class="strong">Five-key firmware</td><td><span class="badge badge-progress">Uploaded</span></td><td>Compiled and booted on the XIAO Sense; per-key test waits on the populated board.</td></tr>
-            <tr><td class="strong">Bench power parts</td><td><span class="badge badge-partial">Partial</span></td><td>Switch continuity and breakout voltage checked; battery-only operation and charging still to test.</td></tr>
-            <tr><td class="strong">Rev A1 design</td><td><span class="badge badge-done">Verified</span></td><td>KiCad ERC and DRC clean; no unrouted connections.</td></tr>
-            <tr><td class="strong">First assembled board</td><td><span class="badge badge-pending">Pending</span></td><td>Inspect joints and polarity, then test USB, battery-only, charging and all five keys in Anki.</td></tr>
+            <tr><td class="strong">Space key on XIAO</td><td><span class="badge badge-done">Works</span></td><td>Paired with my Mac and sends Space.</td></tr>
+            <tr><td class="strong">All five keys</td><td><span class="badge badge-progress">Uploaded</span></td><td>Will test each key once the board is assembled.</td></tr>
+            <tr><td class="strong">Battery and switch</td><td><span class="badge badge-partial">Partly tested</span></td><td>Running on battery alone and charging are still untested.</td></tr>
+            <tr><td class="strong">Rev A1 design</td><td><span class="badge badge-done">Passes checks</span></td><td>No ERC or DRC errors.</td></tr>
+            <tr><td class="strong">Assembled board</td><td><span class="badge badge-pending">Waiting</span></td><td>Waiting on boards from JLCPCB.</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- Next -->
     <section class="block">
       <div class="section-header">
-        <h2>Next Steps</h2>
+        <h2>What's Next</h2>
         <div class="section-line"></div>
       </div>
-      <ul>
-        <li>Receive the bare boards, compare them against the printed fit sheet, and assemble the first unit.</li>
-        <li>Validate battery-only operation and USB-C charging through the slide switch.</li>
-        <li>Design an enclosure (target 100 × 40 × 10 mm) with clearance for the USB-C cable shell and the switch actuator.</li>
-      </ul>
+      <p>
+        When the boards arrive, I'll solder one up, check it for shorts and anything installed
+        backwards, and then test it on USB, on battery, and while charging. After that comes the
+        enclosure, roughly 100 × 40 × 10 mm, with cutouts for the USB-C port and the power switch.
+      </p>
     </section>
-
-    <div class="tag-row">
-      <span class="tag">KiCad</span>
-      <span class="tag">PCB Design</span>
-      <span class="tag">nRF52840</span>
-      <span class="tag">Bluetooth LE HID</span>
-      <span class="tag">Arduino / C++</span>
-      <span class="tag">LiPo Power</span>
-    </div>
 
     <footer>
       <span>© 2026 Hakkyun Kim</span>
@@ -402,5 +379,6 @@ if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;=
     </footer>
 
   </main>
+
 </body>
 </html>
