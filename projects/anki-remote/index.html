@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anki Remote — Hakkyun Kim</title>
+  <meta name="description" content="A handheld Bluetooth flashcard remote: ESP32 prototype to a custom XIAO nRF52840 carrier PCB designed in KiCad." />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/theme.js"></script>
+  <style>
+    .back-link {
+      display: inline-block;
+      font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.04em;
+      color: var(--text-muted); margin-bottom: 2rem;
+    }
+    .back-link:hover { color: var(--accent); opacity: 1; }
+
+    /* ---- Header ---- */
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 0.72rem;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 0.9rem;
+    }
+    .project-header h1 { margin-bottom: 1rem; }
+    .lede { font-size: 1.05rem; max-width: 600px; margin-bottom: 1.5rem; }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--font-mono); font-size: 0.64rem;
+      padding: 0.15rem 0.55rem; border-radius: 100px;
+      letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge-done     { background: #D1FAE5; color: #065F46; }
+    .badge-progress { background: #DBEAFE; color: #1E40AF; }
+    .badge-partial  { background: #FEF9C3; color: #92400E; }
+    .badge-pending  { background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); }
+    [data-theme="dark"] .badge-done     { background: #064E3B; color: #6EE7B7; }
+    [data-theme="dark"] .badge-progress { background: #1E3A5F; color: #93C5FD; }
+    [data-theme="dark"] .badge-partial  { background: #3B2E00; color: #FCD34D; }
+
+    /* Quick-facts strip */
+    .facts {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--bg-card); margin: 2rem 0 2.5rem;
+    }
+    .fact { padding: 0.95rem 1.1rem; border-right: 1px solid var(--border); }
+    .fact:last-child { border-right: none; }
+    .fact-key {
+      font-family: var(--font-mono); font-size: 0.66rem;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 0.25rem;
+    }
+    .fact-val { font-size: 0.86rem; color: var(--text-primary); line-height: 1.45; }
+    @media (max-width: 640px) {
+      .facts { grid-template-columns: 1fr 1fr; }
+      .fact:nth-child(2) { border-right: none; }
+      .fact:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+    }
+
+    /* ---- Figures ---- */
+    figure { margin: 0; }
+    figcaption {
+      font-size: 0.78rem; color: var(--text-muted);
+      margin-top: 0.6rem; line-height: 1.5;
+    }
+    .board-figure {
+      background: #FFFFFF; /* board renders stay on white in both themes */
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    .board-figure img { width: 100%; height: auto; }
+
+    /* Photo (3:4) and video (9:16) side by side at equal height: columns 4fr : 3fr */
+    .media-grid {
+      display: grid; grid-template-columns: 4fr 3fr; gap: 1rem; align-items: start;
+    }
+    .media-grid img, .media-grid video {
+      width: 100%; height: auto; display: block;
+      border-radius: var(--radius); border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    @media (max-width: 560px) { .media-grid { grid-template-columns: 1fr; } }
+
+    /* ---- Prose sections ---- */
+    section.block { margin-top: 3.5rem; }
+    .block p + p { margin-top: 1rem; }
+    .block ul { margin: 0.9rem 0 0 1.1rem; }
+    .block li { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.7; margin-bottom: 0.35rem; }
+    code {
+      font-family: var(--font-mono); font-size: 0.82em;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 0.05rem 0.35rem; border-radius: 4px; color: var(--text-primary);
+    }
+
+    /* ---- Tables ---- */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th {
+      text-align: left; font-family: var(--font-mono); font-weight: 500;
+      font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--text-muted); padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    td {
+      padding: 0.8rem 1rem; border-bottom: 1px solid var(--border);
+      color: var(--text-secondary); vertical-align: top; line-height: 1.55;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.strong { color: var(--text-primary); font-weight: 500; white-space: nowrap; }
+    td.mono { font-family: var(--font-mono); font-size: 0.78rem; white-space: nowrap; }
+
+    /* Key-map chips */
+    .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6rem; margin-top: 1.25rem; }
+    .key {
+      border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card);
+      padding: 0.8rem 0.6rem; text-align: center;
+    }
+    .key-cap {
+      font-family: var(--font-mono); font-size: 1rem; color: var(--text-primary);
+      margin-bottom: 0.2rem;
+    }
+    .key-pin { font-family: var(--font-mono); font-size: 0.66rem; color: var(--text-muted); letter-spacing: 0.06em; }
+    .key-action { font-size: 0.76rem; color: var(--text-secondary); margin-top: 0.3rem; }
+    @media (max-width: 520px) { .keys { grid-template-columns: repeat(3, 1fr); } }
+
+    /* ---- Build log timeline ---- */
+    .timeline { position: relative; padding-left: 1.6rem; }
+    .timeline::before {
+      content: ''; position: absolute; left: 4px; top: 8px; bottom: 8px;
+      width: 1px; background: var(--border);
+    }
+    .tl-item { position: relative; margin-bottom: 1.6rem; }
+    .tl-item:last-child { margin-bottom: 0; }
+    .tl-item::before {
+      content: ''; position: absolute; left: -1.6rem; top: 6px;
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--bg); border: 2px solid var(--accent);
+    }
+    .tl-item.current::before { background: var(--accent); }
+    .tl-date {
+      font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em;
+      color: var(--text-muted); margin-bottom: 0.15rem;
+    }
+    .tl-item h3 { font-size: 0.95rem; margin-bottom: 0.2rem; }
+    .tl-item p { font-size: 0.88rem; }
+
+    /* Code block */
+    pre {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.1rem 1.25rem; overflow-x: auto; margin-top: 1.25rem;
+      font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.65; color: var(--text-primary);
+    }
+    pre .c { color: var(--text-muted); }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 3rem; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="/" class="nav-logo">hk<span>.</span></a>
+    <ul class="nav-links">
+      <li><a href="/coming-soon/">Research</a></li>
+      <li><a href="/projects/" class="active">Projects</a></li>
+      <li><a href="/coming-soon/">CV</a></li>
+      <li><a href="/coming-soon/">Hobbies</a></li>
+    </ul>
+    <button id="theme-toggle" aria-label="Toggle theme"></button>
+  </nav>
+
+  <main>
+
+    <a href="/projects/" class="back-link">← Engineering Projects</a>
+
+    <header class="project-header fade-in">
+      <div class="eyebrow">Hardware · Embedded · Nov – Dec 2026</div>
+      <h1>Anki Remote</h1>
+      <p class="lede">
+        A handheld Bluetooth keyboard for reviewing flashcards — five buttons that send Space
+        and Anki's four rating keys, so reviews don't need a laptop keyboard.
+      </p>
+      <span class="badge badge-progress">Rev A1 · Bare boards in fabrication</span>
+    </header>
+
+    <div class="facts fade-in">
+      <div class="fact">
+        <div class="fact-key">Controller</div>
+        <div class="fact-val">Seeed XIAO nRF52840 Sense</div>
+      </div>
+      <div class="fact">
+        <div class="fact-key">Board</div>
+        <div class="fact-val">94 × 36 mm · 2-layer · 1.2 mm</div>
+      </div>
+      <div class="fact">
+        <div class="fact-key">Power</div>
+        <div class="fact-val">350 mAh LiPo · USB-C charging</div>
+      </div>
+      <div class="fact">
+        <div class="fact-key">Tools</div>
+        <div class="fact-val">KiCad · Arduino IDE</div>
+      </div>
+    </div>
+
+    <figure class="fade-in">
+      <div class="board-figure">
+        <img src="/img/projects/anki-remote/pcb-rev-a1.png" alt="Top view of the Rev A1 carrier board in KiCad, showing five tactile switch footprints, the XIAO module footprint and the battery connector" />
+      </div>
+      <figcaption>Rev A1 carrier board, top view (KiCad). USB-C exits the right short edge; the battery slide switch faces the top long edge.</figcaption>
+    </figure>
+
+    <!-- Overview -->
+    <section class="block">
+      <div class="section-header">
+        <h2>Overview</h2>
+        <div class="section-line"></div>
+      </div>
+      <p>
+        I review a lot of Anki cards, and I wanted a small remote I could hold instead of
+        reaching for a keyboard. The device pairs with a computer as a standard Bluetooth
+        keyboard, so it works without any drivers or add-ons.
+      </p>
+      <p>
+        The idea started on an ESP32 breadboard, which proved the button inputs, debouncing
+        and Bluetooth keyboard behavior. The second iteration moves to a Seeed XIAO nRF52840
+        Sense, which adds onboard LiPo charging over USB-C, mounted on a custom two-layer
+        carrier board I designed and routed in KiCad.
+      </p>
+    </section>
+
+    <!-- How it works -->
+    <section class="block">
+      <div class="section-header">
+        <h2>How It Works</h2>
+        <div class="section-line"></div>
+      </div>
+      <p>
+        Each button pulls its input pin to ground. The firmware uses the internal pull-ups,
+        a 20 ms debounce, and sends exactly one BLE key tap per press — even if the button is held.
+      </p>
+
+      <div class="keys">
+        <div class="key"><div class="key-cap">Space</div><div class="key-pin">D1</div><div class="key-action">Show answer</div></div>
+        <div class="key"><div class="key-cap">1</div><div class="key-pin">D0</div><div class="key-action">Again</div></div>
+        <div class="key"><div class="key-cap">2</div><div class="key-pin">D2</div><div class="key-action">Hard</div></div>
+        <div class="key"><div class="key-cap">3</div><div class="key-pin">D3</div><div class="key-action">Good</div></div>
+        <div class="key"><div class="key-cap">4</div><div class="key-pin">D4</div><div class="key-action">Easy</div></div>
+      </div>
+
+<pre><span class="c">// One key tap per press: act only on a debounced HIGH → LOW edge</span>
+if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;= debounceMs) {
+  button.stableState = reading;
+  if (button.stableState == LOW &amp;&amp; Bluefruit.connected()) {
+    const char keyTap[] = {button.key, '\0'};
+    keyboard.keySequence(keyTap, 8);
+  }
+}</pre>
+
+      <p style="margin-top: 1.5rem;">
+        <strong style="color: var(--text-primary); font-weight: 600;">Power path.</strong>
+        The battery plugs into a surface-mount JST-PH socket (J1). Battery positive passes
+        through a side-actuated slide switch (SW6) to the XIAO's <code>VBAT</code> pad, so the
+        switch cuts power completely; it must be on for the XIAO to charge the cell over USB-C.
+        Two plated access holes on the carrier reach the module's rear battery pads.
+      </p>
+    </section>
+
+    <!-- Prototype -->
+    <section class="block">
+      <div class="section-header">
+        <h2>Breadboard Prototype</h2>
+        <div class="section-line"></div>
+      </div>
+      <div class="media-grid">
+        <figure>
+          <img src="/img/projects/anki-remote/breadboard-prototype.jpg" alt="ESP32 breadboard prototype of the Anki Remote with five tactile buttons" loading="lazy" />
+          <figcaption>ESP32 breadboard build, Nov 28.</figcaption>
+        </figure>
+        <figure>
+          <video src="/img/projects/anki-remote/prototype-demo.mp4" poster="/img/projects/anki-remote/prototype-demo-poster.jpg" controls muted playsinline preload="metadata"></video>
+          <figcaption>Demo clip, Nov 27.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Build log -->
+    <section class="block">
+      <div class="section-header">
+        <h2>Build Log</h2>
+        <div class="section-line"></div>
+      </div>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-date">Nov 27 – 28, 2026</div>
+          <h3>ESP32 breadboard prototype</h3>
+          <p>Verified five active-low inputs, debounce and BLE keyboard behavior.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Dec 5, 2026</div>
+          <h3>Parts in, firmware brought up</h3>
+          <p>
+            Confirmed the module as the Sense variant from its USB bootloader ID. The XIAO paired
+            over Bluetooth and the D1 button sent Space; the five-key firmware compiled and uploaded.
+          </p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Dec 5, 2026</div>
+          <h3>Bench checks</h3>
+          <p>Checked continuity on the tactile and slide switches, and measured about 3.82 V at the LiPo breakout with its switched output working.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Dec 5 – 6, 2026</div>
+          <h3>Carrier board designed in KiCad</h3>
+          <p>Drew the five-input schematic with battery and switch wiring, assigned footprints, routed both copper layers, and moved USB-C to the right short edge.</p>
+        </div>
+        <div class="tl-item current">
+          <div class="tl-date">Dec 6, 2026</div>
+          <h3>Rev A1 released for fabrication</h3>
+          <p>
+            A pre-fabrication review caught reversed JST battery polarity in Rev A. Corrected in A1,
+            which passed ERC and DRC with zero violations, zero unrouted nets and no
+            schematic-to-board mismatches. Exported Gerbers, drill files and a full-scale fit sheet.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Parts -->
+    <section class="block">
+      <div class="section-header">
+        <h2>Parts</h2>
+        <div class="section-line"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Ref</th><th>Part</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">U1</td><td class="strong">Seeed XIAO nRF52840 Sense</td><td>BLE keyboard controller and onboard USB-C LiPo charger</td></tr>
+            <tr><td class="mono">SW1–5</td><td class="strong">Panasonic EVQ-Q2P02W</td><td>Normally open tactile switches, one per key</td></tr>
+            <tr><td class="mono">SW6</td><td class="strong">C&amp;K JS102011SAQN</td><td>Side-actuated slide switch on battery positive</td></tr>
+            <tr><td class="mono">J1</td><td class="strong">JST S2B-PH-SM4-TB</td><td>Surface-mount 2-pin battery socket</td></tr>
+            <tr><td class="mono">Battery</td><td class="strong">Adafruit 4237</td><td>Protected 3.7 V, 350 mAh LiPo (32.5 × 25 × 5 mm)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Status -->
+    <section class="block">
+      <div class="section-header">
+        <h2>Verification Status</h2>
+        <div class="section-line"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Check</th><th>Status</th><th>Evidence</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="strong">XIAO Space key</td><td><span class="badge badge-done">Verified</span></td><td>Paired with a Mac; D1 sent a single Space.</td></tr>
+            <tr><td class="strong">Five-key firmware</td><td><span class="badge badge-progress">Uploaded</span></td><td>Compiled and booted on the XIAO Sense; per-key test waits on the populated board.</td></tr>
+            <tr><td class="strong">Bench power parts</td><td><span class="badge badge-partial">Partial</span></td><td>Switch continuity and breakout voltage checked; battery-only operation and charging still to test.</td></tr>
+            <tr><td class="strong">Rev A1 design</td><td><span class="badge badge-done">Verified</span></td><td>KiCad ERC and DRC clean; no unrouted connections.</td></tr>
+            <tr><td class="strong">First assembled board</td><td><span class="badge badge-pending">Pending</span></td><td>Inspect joints and polarity, then test USB, battery-only, charging and all five keys in Anki.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Next -->
+    <section class="block">
+      <div class="section-header">
+        <h2>Next Steps</h2>
+        <div class="section-line"></div>
+      </div>
+      <ul>
+        <li>Receive the bare boards, compare them against the printed fit sheet, and assemble the first unit.</li>
+        <li>Validate battery-only operation and USB-C charging through the slide switch.</li>
+        <li>Design an enclosure (target 100 × 40 × 10 mm) with clearance for the USB-C cable shell and the switch actuator.</li>
+      </ul>
+    </section>
+
+    <div class="tag-row">
+      <span class="tag">KiCad</span>
+      <span class="tag">PCB Design</span>
+      <span class="tag">nRF52840</span>
+      <span class="tag">Bluetooth LE HID</span>
+      <span class="tag">Arduino / C++</span>
+      <span class="tag">LiPo Power</span>
+    </div>
+
+    <footer>
+      <span>© 2026 Hakkyun Kim</span>
+      <span>
+        <a href="mailto:hxk807@case.edu">Email</a> &nbsp;·&nbsp;
+        <a href="https://linkedin.com/in/hakkyunkim" target="_blank">LinkedIn</a> &nbsp;·&nbsp;
+        <a href="https://github.com/cuzimalive" target="_blank">GitHub</a>
+      </span>
+    </footer>
+
+  </main>
+</body>
+</html>
