@@ -230,34 +230,15 @@
         <h2>How It Works</h2>
         <div class="section-line"></div>
       </div>
-      <p>
-        The remote pairs as a normal Bluetooth keyboard, so Anki doesn't need an add-on.
-        Each button connects a pin to ground. In the firmware, every pin uses the internal
-        pull-up and a 20 ms debounce, and one press sends one key no matter how long you hold it.
-      </p>
+      <p>It pairs as a regular Bluetooth keyboard, so it works with Anki out of the box. Each button sends one key:</p>
 
       <div class="keys">
-        <div class="key"><div class="key-cap">Space</div><div class="key-pin">D1</div><div class="key-action">Show answer</div></div>
-        <div class="key"><div class="key-cap">1</div><div class="key-pin">D0</div><div class="key-action">Again</div></div>
-        <div class="key"><div class="key-cap">2</div><div class="key-pin">D2</div><div class="key-action">Hard</div></div>
-        <div class="key"><div class="key-cap">3</div><div class="key-pin">D3</div><div class="key-action">Good</div></div>
-        <div class="key"><div class="key-cap">4</div><div class="key-pin">D4</div><div class="key-action">Easy</div></div>
+        <div class="key"><div class="key-cap">Space</div><div class="key-action">Show answer</div></div>
+        <div class="key"><div class="key-cap">1</div><div class="key-action">Again</div></div>
+        <div class="key"><div class="key-cap">2</div><div class="key-action">Hard</div></div>
+        <div class="key"><div class="key-cap">3</div><div class="key-action">Good</div></div>
+        <div class="key"><div class="key-cap">4</div><div class="key-action">Easy</div></div>
       </div>
-
-<pre><span class="c">// send one key per press, only after the reading has been stable for 20 ms</span>
-if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;= debounceMs) {
-  button.stableState = reading;
-  if (button.stableState == LOW &amp;&amp; Bluefruit.connected()) {
-    const char keyTap[] = {button.key, '\0'};
-    keyboard.keySequence(keyTap, 8);
-  }
-}</pre>
-
-      <p style="margin-top: 1.5rem;">
-        For power, the battery plugs into a JST connector on the board. The positive lead runs
-        through a slide switch to the XIAO's battery pad, so the switch cuts power completely.
-        It also has to be on for the XIAO to charge the battery over USB-C.
-      </p>
     </section>
 
     <section class="block">
@@ -265,10 +246,7 @@ if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;=
         <h2>First Prototype</h2>
         <div class="section-line"></div>
       </div>
-      <p style="margin-bottom: 1.25rem;">
-        The first version was an ESP32 on a breadboard, just to make sure the idea worked
-        before spending money on a board.
-      </p>
+      <p style="margin-bottom: 1.25rem;">The first version was an ESP32 on a breadboard, to make sure the idea worked before designing a board.</p>
       <div class="media-grid">
         <figure>
           <img src="/img/projects/anki-remote/breadboard-prototype.jpg" alt="ESP32 breadboard prototype with five tactile buttons" loading="lazy" />
@@ -290,83 +268,32 @@ if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;=
         <div class="tl-item">
           <div class="tl-date">Nov 27 – 28</div>
           <h3>Breadboard prototype</h3>
-          <p>Got the five buttons, debouncing, and Bluetooth keyboard working on an ESP32.</p>
+          <p>Got five buttons working as a Bluetooth keyboard on an ESP32.</p>
         </div>
         <div class="tl-item">
           <div class="tl-date">Dec 5</div>
           <h3>Switched to the XIAO</h3>
-          <p>Parts came in from DigiKey. Paired the XIAO with my Mac, got the Space button working, then uploaded the full five-button firmware.</p>
-        </div>
-        <div class="tl-item">
-          <div class="tl-date">Dec 5</div>
-          <h3>Bench checks</h3>
-          <p>Checked the switches with a multimeter and measured about 3.8 V on the battery.</p>
+          <p>Moved to a smaller board with a built-in battery charger and got the firmware running on it.</p>
         </div>
         <div class="tl-item">
           <div class="tl-date">Dec 5 – 6</div>
           <h3>Designed the board in KiCad</h3>
-          <p>Drew the schematic, picked footprints, routed both layers, and moved the USB-C port to the short edge so it can be reached from outside a case.</p>
+          <p>My first custom PCB: schematic, footprints, and a two-layer layout.</p>
         </div>
         <div class="tl-item current">
           <div class="tl-date">Dec 6</div>
-          <h3>Rev A1 sent to fab</h3>
-          <p>Going over the board one last time before ordering, I caught that the battery connector polarity was backwards. Fixed it in Rev A1, got clean ERC and DRC checks, and exported the files for JLCPCB.</p>
+          <h3>Ordered Rev A1</h3>
+          <p>Caught a reversed battery connector during a final review, fixed it, and ordered boards from JLCPCB.</p>
         </div>
       </div>
     </section>
 
     <section class="block">
       <div class="section-header">
-        <h2>Parts</h2>
+        <h2>Where I Left Off</h2>
         <div class="section-line"></div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Ref</th><th>Part</th><th>What it does</th></tr>
-          </thead>
-          <tbody>
-            <tr><td class="mono">U1</td><td class="strong">Seeed XIAO nRF52840 Sense</td><td>Bluetooth and battery charging</td></tr>
-            <tr><td class="mono">SW1–5</td><td class="strong">Panasonic EVQ-Q2P02W</td><td>The five buttons</td></tr>
-            <tr><td class="mono">SW6</td><td class="strong">C&amp;K JS102011SAQN</td><td>Power switch</td></tr>
-            <tr><td class="mono">J1</td><td class="strong">JST S2B-PH-SM4-TB</td><td>Battery connector</td></tr>
-            <tr><td class="mono">Battery</td><td class="strong">Adafruit 4237</td><td>3.7 V, 350 mAh LiPo</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="block">
-      <div class="section-header">
-        <h2>Where It Stands</h2>
-        <div class="section-line"></div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Check</th><th>Status</th><th>Notes</th></tr>
-          </thead>
-          <tbody>
-            <tr><td class="strong">Space key on XIAO</td><td><span class="badge badge-done">Works</span></td><td>Paired with my Mac and sends Space.</td></tr>
-            <tr><td class="strong">All five keys</td><td><span class="badge badge-progress">Uploaded</span></td><td>Will test each key once the board is assembled.</td></tr>
-            <tr><td class="strong">Battery and switch</td><td><span class="badge badge-partial">Partly tested</span></td><td>Running on battery alone and charging are still untested.</td></tr>
-            <tr><td class="strong">Rev A1 design</td><td><span class="badge badge-done">Passes checks</span></td><td>No ERC or DRC errors.</td></tr>
-            <tr><td class="strong">Assembled board</td><td><span class="badge badge-pending">Waiting</span></td><td>Waiting on boards from JLCPCB.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="block">
-      <div class="section-header">
-        <h2>What's Next</h2>
-        <div class="section-line"></div>
-      </div>
-      <p>
-        When the boards arrive, I'll solder one up, check it for shorts and anything installed
-        backwards, and then test it on USB, on battery, and while charging. After that comes the
-        enclosure, roughly 100 × 40 × 10 mm, with cutouts for the USB-C port and the power switch.
-      </p>
+      <p>As of December 6, 2026, the Rev A1 boards are on order. Next is assembling and testing one, then designing an enclosure.</p>
     </section>
 
     <footer>
@@ -379,6 +306,7 @@ if (reading != button.stableState &amp;&amp; now - button.readingChangedAt &gt;=
     </footer>
 
   </main>
+
 
 </body>
 </html>
